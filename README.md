@@ -1,5 +1,5 @@
 LAB 1:
-docker compose up -d jaeger api payment
+docker compose up -d
 
 http://localhost:16686
 

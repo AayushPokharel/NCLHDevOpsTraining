@@ -43,7 +43,7 @@ services:
       - "3100:3100"
 
   promtail:
-    image: grafana/promtail:2.9.0
+    image: grafana/promtail:latest
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
