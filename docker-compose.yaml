@@ -1,0 +1,64 @@
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.54
+    ports:
+      - "16686:16686" # UI
+      - "6831:6831/udp"
+
+  api:
+    build: ./services/api
+    ports:
+      - "8000:8000"
+      - "8002:8002"
+    environment:
+      - SERVICE_NAME=api
+      - OTEL_EXPORTER_JAEGER_AGENT_HOST=jaeger
+    depends_on:
+      - jaeger
+
+  payment:
+    build: ./services/payment
+    ports:
+      - "8001:8001"
+      - "8003:8002"
+    environment:
+      - SERVICE_NAME=payment
+      - OTEL_EXPORTER_JAEGER_AGENT_HOST=jaeger
+    depends_on:
+      - jaeger
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
+      - payment
+
+  loki:
+    image: grafana/loki:2.9.0
+    ports:
+      - "3100:3100"
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - prometheus
+      - loki
+      - jaeger
