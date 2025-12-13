@@ -29,29 +29,35 @@ if __name__ == "__main__":
 ############################################
 # LAB 2 – OpenTelemetry + Jaeger (Auto)
 ############################################
-"""
+#"""
 from flask import Flask
 import time
 import random
+import os
 
 from opentelemetry import trace
+from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.exporter.jaeger.thrift import JaegerExporter
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.flask import FlaskInstrumentor
 from opentelemetry.instrumentation.requests import RequestsInstrumentor
 
+
+resource = Resource.create({
+    "service.name": os.getenv("SERVICE_NAME", "payment")
+})
 # --- Tracing setup ---
-trace.set_tracer_provider(TracerProvider())
+trace.set_tracer_provider(TracerProvider(resource=resource))
 tracer = trace.get_tracer(__name__)
 
-jaeger_exporter = JaegerExporter(
-    agent_host_name="jaeger",
-    agent_port=6831,
+otlp_exporter = OTLPSpanExporter(
+    endpoint="otel-collector:4317",
+    insecure=True,
 )
 
 trace.get_tracer_provider().add_span_processor(
-    BatchSpanProcessor(jaeger_exporter)
+    BatchSpanProcessor(otlp_exporter)
 )
 
 RequestsInstrumentor().instrument()
@@ -67,7 +73,7 @@ def pay():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8001)
-"""
+#"""
 ############################################
 
 
